@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Slot Machine + Free Spins</title>
+<style>
+  :root {
+    --bg-color: #0b0c10;
+    --machine-bg: #1f2833;
+    --neon-blue: #45a29e;
+    --neon-green: #66fcf1;
+    --neon-pink: #ff007f;
+    --neon-gold: #ffd700;
+    --neon-purple: #8a2be2;
+    --reel-bg: #c5c6c7;
+    --text-color: #ffffff;
+    --card-bg: rgba(30, 40, 50, 0.95);
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .slot-machine-container {
+    background: var(--machine-bg);
+    padding: 2rem;
+    border-radius: 20px;
+    box-shadow: 0 0 40px rgba(102, 252, 241, 0.2);
+    border: 2px solid var(--neon-blue);
+    text-align: center;
+    position: relative;
+    max-width: 520px;
+    width: 100%;
+    z-index: 10;
+  }
+
+  .machine-title {
+    font-size: 2.5rem;
+    margin: 0 0 0.5rem 0;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 10px var(--neon-pink);
+  }
+
+  /* Free Spins Banner */
+  .free-spins-panel {
+    background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple));
+    padding: 8px 15px;
+    border-radius: 20px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+    animation: glowPulse 1.5s infinite alternate;
+  }
+
+  .free-spins-panel.active { display: flex; }
+
+  @keyframes glowPulse {
+    from { box-shadow: 0 0 10px rgba(255, 0, 127, 0.4); transform: scale(1); }
+    to { box-shadow: 0 0 25px rgba(138, 43, 226, 0.7); transform: scale(1.02); }
+  }
+
+  .free-spins-panel .value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .multiplier-badge {
+    background: #fff;
+    color: var(--neon-pink);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    margin-left: 5px;
+  }
+
+  /* Reels */
+  .reels-window {
+    display: flex;
+    gap: 10px;
+    background: #000;
+    padding: 15px;
+    border-radius: 10px;
+    border: 4px solid var(--neon-gold);
+    margin-bottom: 1rem;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .reel {
+    background: linear-gradient(180deg, #111 0%, var(--reel-bg) 20%, var(--reel-bg) 80%, #111 100%);
+    width: 90px;
+    height: 110px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    color: #222;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+    transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+
+  .reel.spinning {
+    filter: blur(4px);
+    transform: scale(0.98);
+  }
+
+  .reel.win {
+    animation: pulseReel 0.6s ease-in-out infinite alternate;
+    background: linear-gradient(180deg, #111 0%, #fff 20%, #fff 80%, #111 100%);
+    box-shadow: inset 0 0 15px rgba(102, 252, 241, 0.8);
+  }
+
+  .reel.scatter-win {
+    animation: spinReelHighlight 0.4s ease-in-out infinite alternate;
+    border: 2px solid var(--neon-gold);
+  }
+
+  @keyframes pulseReel {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+
+  @keyframes spinReelHighlight {
+    from { box-shadow: 0 0 10px var(--neon-gold); }
+    to { box-shadow: 0 0 25px var(--neon-gold); transform: scale(1.03); }
+  }
+
+  /* Win Details Panel */
+  .win-details-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--neon-green);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    text-align: left;
+    font-size: 0.9rem;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+    max-height: 0;
+    overflow: hidden;
+    margin-top: 0;
+  }
+
+  .win-details-panel.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    max-height: 300px; /* Allow expansion */
+    margin-bottom: 15px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .detail-row:last-child { border-bottom: none; padding-top: 8px; margin-top: 4px; border-top: 1px dashed rgba(255,255,255,0.2); }
+  .detail-row span:first-child { color: #aaa; }
+  .detail-row span:last-child { font-weight: bold; }
+  .highlight-val { color: var(--neon-gold); font-size: 1.1rem; }
+  .highlight-scatter { color: var(--neon-pink); }
+
+  /* Info Panel */
+  .info-panel {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    background: rgba(0,0,0,0.4);
+    padding: 10px;
+    border-radius: 8px;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .label { font-size: 0.8rem; color: #aaa; text-transform: uppercase; }
+  .value { font-size: 1.2rem; font-weight: bold; color: var(--neon-gold); }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .btn-spin {
+    background: var(--neon-green);
+    color: #0b0c10;
+    padding: 15px 40px;
+    font-size: 1.3rem;
+    box-shadow: 0 0 15px var(--neon-green);
+    flex-grow: 1;
+    max-width: 220px;
+  }
+
+  .btn-spin:active:not(:disabled) { transform: scale(0.95); }
+  .btn-spin:disabled { background: #555; color: #888; box-shadow: none; cursor: not-allowed; }
+
+  .btn-adjust {
+    background: var(--machine-bg);
+    color: var(--neon-blue);
+    border: 1px solid var(--neon-blue);
+    padding: 10px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-adjust:hover:not(:disabled) { background: var(--neon-blue); color: #000; }
+  .btn-adjust:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .bet-selector {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,0.05);
+    padding: 5px 10px;
+    border-radius: 20px;
+  }
+
+  #message {
+    height: 2rem;
+    margin-top: 10px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--neon-pink);
+    text-shadow: 0 0 5px rgba(255,0,127,0.5);
+  }
+
+  .paytable-toggle {
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    color: #888;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .paytable {
+    display: none;
+    margin-top: 1rem;
+    background: rgba(0,0,0,0.3);
+    padding: 10px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 0.8rem;
+  }
+  
+  .paytable.visible { display: block; }
+
+  .pay-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid #333;
+  }
+
+  #confetti-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="slot-machine-container">
+  <h1 class="machine-title">CYBER SLOTS</h1>
+  
+  <!-- Free Spins Indicator -->
+  <div class="free-spins-panel" id="free-spins-panel">
+    <span class="label">Free Spins</span>
+    <span class="value" id="free-spins-count">0</span>
+    <span class="multiplier-badge">x2 WIN</span>
+  </div>
+
+  <!-- Reels -->
+  <div class="reels-window">
+    <div class="reel" id="reel-0">❓</div>
+    <div class="reel" id="reel-1">❓</div>
+    <div class="reel" id="reel-2">❓</div>
+  </div>
+
+  <!-- Detailed Win Breakdown -->
+  <div class="win-details-panel" id="win-details">
+    <!-- Content injected via JS -->
+  </div>
+
+  <!-- Stats Panel -->
+  <div class="info-panel">
+    <div class="info-item">
+      <span class="label">Balance</span>
+      <span class="value" id="balance-display">1000</span>
+    </div>
+    <div class="info-item">
+      <span class="label">Last Win</span>
+      <span class="value" id="win-display">0</span>
+    </div>
+  </div>
+
+  <div id="message">Place your bet and Spin!</div>
+
+  <div class="controls">
+    <div class="bet-selector">
+      <button class="btn btn-adjust" id="decrease-bet" title="Decrease Bet">-</button>
+      <div>
+        <div class="label">Bet</div>
+        <div class="value" id="bet-display">10</div>
+      </div>
+      <button class="btn btn-adjust" id="increase-bet" title="Increase Bet">+</button>
+    </div>
+    <button class="btn btn-spin" id="spin-button">SPIN</button>
+  </div>
+
+  <div class="paytable-toggle" id="toggle-paytable">View Paytable</div>
+  <div class="paytable" id="paytable">
+    <div class="pay-row"><span>💎💎💎</span><span>50x</span></div>
+    <div class="pay-row"><span>7️⃣7️⃣7️⃣</span><span>20x</span></div>
+    <div class="pay-row"><span>🔔🔔🔔</span><span>10x</span></div>
+    <div class="pay-row"><span>🍉🍉🍉</span><span>8x</span></div>
+    <div class="pay-row"><span>🍇🍇🍇</span><span>5x</span></div>
+    <div class="pay-row"><span>🍋🍋🍋</span><span>3x</span></div>
+    <div class="pay-row"><span>Any Pair</span><span>1.5x</span></div>
+    <div class="pay-row" style="color: var(--neon-gold);"><span>🌟 Scatters</span><span>Trigger Free Spins</span></div>
+    <div class="pay-row" style="color: var(--neon-green);"><span>Free Spin Mode</span><span>2x Multiplier Active</span></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SYMBOLS = [
+    { icon: '💎', weight: 1, payout: 50 },
+    { icon: '7️⃣', weight: 2, payout: 20 },
+    { icon: '🔔', weight: 3, payout: 10 },
+    { icon: '🍉', weight: 4, payout: 8 },
+    { icon: '🍇', weight: 5, payout: 5 },
+    { icon: '🍋', weight: 8, payout: 3 },
+    { icon: '🌟', weight: 2, payout: 0, isScatter: true }
+  ];
+
+  let state = {
+    balance: 1000,
+    bet: 10,
+    lastWin: 0,
+    isSpinning: false,
+    freeSpins: 0,
+    multiplier: 2
+  };
+
+  const els = {
+    reels: [
+      document.getElementById('reel-0'),
+      document.getElementById('reel-1'),
+      document.getElementById('reel-2')
+    ],
+    spinBtn: document.getElementById('spin-button'),
+    balance: document.getElementById('balance-display'),
+    bet: document.getElementById('bet-display'),
+    win: document.getElementById('win-display'),
+    msg: document.getElementById('message'),
+    incBet: document.getElementById('increase-bet'),
+    decBet: document.getElementById('decrease-bet'),
+    paytable: document.getElementById('paytable'),
+    togglePaytable: document.getElementById('toggle-paytable'),
+    canvas: document.getElementById('confetti-canvas'),
+    freeSpinsPanel: document.getElementById('free-spins-panel'),
+    freeSpinsCount: document.getElementById('free-spins-count'),
+    winDetails: document.getElementById('win-details')
+  };
+
+  function getRandomSymbol() {
+    const totalWeight = SYMBOLS.reduce((sum, s) => sum + s.weight, 0);
+    let rand = Math.random() * totalWeight;
+    for (const symbol of SYMBOLS) {
+      rand -= symbol.weight;
+      if (rand <= 0) return symbol.icon;
+    }
+    return SYMBOLS[SYMBOLS.length - 1].icon;
+  }
+
+  function getSymbolPayout(icon) {
+    if (icon === '🌟') return 0;
+    const sym = SYMBOLS.find(s => s.icon === icon);
+    return sym ? sym.payout : 0;
+  }
+
+  function updateUI() {
+    els.balance.textContent = state.balance;
+    els.bet.textContent = state.bet;
+    els.win.textContent = state.lastWin > 0 ? `+$${state.lastWin}` : '0';
+    
+    const inFreeSpins = state.freeSpins > 0;
+    els.freeSpinsPanel.classList.toggle('active', inFreeSpins);
+    els.freeSpinsCount.textContent = state.freeSpins;
+
+    const canAfford = state.balance >= state.bet;
+    const canSpin = inFreeSpins || canAfford;
+    
+    els.spinBtn.disabled = !canSpin || state.isSpinning;
+    els.spinBtn.style.opacity = (canSpin && !state.isSpinning) ? 1 : 0.6;
+    els.spinBtn.textContent = state.isSpinning ? 'SPINNING...' : (inFreeSpins ? 'FREE SPIN' : 'SPIN');
+    
+    els.incBet.disabled = inFreeSpins || state.isSpinning;
+    els.decBet.disabled = inFreeSpins || state.isSpinning;
+
+    // Hide win details when ready to spin
+    if (!state.isSpinning && !state.lastWin) {
+       els.winDetails.classList.remove('visible');
+       els.msg.textContent = "Place your bet and Spin!";
+    } else if (!state.isSpinning && state.lastWin === 0 && state.balance < state.bet) {
+       els.msg.textContent = "Insufficient funds!";
+    }
+  }
+
+  function animateReel(reelIndex, finalSymbol, duration) {
+    const reel = els.reels[reelIndex];
+    reel.classList.add('spinning');
+    reel.classList.remove('win', 'scatter-win');
+    
+    let interval = setInterval(() => {
+      reel.textContent = getRandomSymbol();
+    }, 80);
+
+    setTimeout(() => {
+      clearInterval(interval);
+      reel.textContent = finalSymbol;
+      reel.classList.remove('spinning');
+      
+      // Trigger small bounce
+      reel.style.transform = 'scale(1.05)';
+      setTimeout(() => reel.style.transform = 'scale(1)', 150);
+      
+      if (reelIndex === 2) {
+        finishSpin();
+      }
+    }, duration);
+  }
+
+  function buildWinDetails(lineWinAmount, lineSymbol, scatterCount, totalWin, isJackpot) {
+    let html = `<div style="margin-bottom:5px; font-weight:bold; color:var(--neon-green); text-align:center;">
+      ${lineWinAmount > 0 && scatterCount >= 2 ? '🎉 DOUBLE WIN! 🎉' : 
+        (lineWinAmount > 0 ? '✨ WINNER! ✨' : '🌟 SCATTER TRIGGER!')}
+    </div>`;
+
+    // Line Win Details
+    if (lineWinAmount > 0) {
+      const basePayout = lineWinAmount / (state.freeSpins > 0 ? state.multiplier : 1);
+      const isPair = (basePayout / state.bet) === 1.5;
+      const countStr = isPair ? "Pair" : "3 of a Kind";
+      const multStr = state.freeSpins > 0 ? ` (x${state.multiplier} Bonus)` : "";
+      
+      html += `
+        <div class="detail-row">
+          <span>${countStr}: ${lineSymbol}</span>
+          <span>${getSymbolPayout(lineSymbol)}x</span>
+        </div>
+        <div class="detail-row">
+          <span>Base Win</span>
+          <span>$${basePayout}</span>
+        </div>
+        ${state.freeSpins > 0 ? `
+          <div class="detail-row highlight-scatter">
+            <span>Free Spin Multiplier</span>
+            <span>x${state.multiplier}</span>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // Scatter Details
+    if (scatterCount >= 2) {
+      const spinsAwarded = scatterCount === 2 ? 5 : 10;
+      html += `
+        <div class="detail-row highlight-scatter">
+          <span>${scatterCount}x 🌟 Trigger</span>
+          <span>+${spinsAwarded} Spins</span>
+        </div>
+      `;
+    }
+
+    // Total
+    if (totalWin > 0) {
+      html += `
+        <div class="detail-row">
+          <span>Total Cash Won</span>
+          <span class="highlight-val">$${totalWin}</span>
+        </div>
+      `;
+    }
+
+    return html;
+  }
+
+  function finishSpin() {
+    state.isSpinning = false;
+    
+    const results = els.reels.map(r => r.textContent);
+    const scatterCount = results.filter(s => s === '🌟').length;
+    const lineSymbols = results.filter(s => s !== '🌟');
+    const [a, b, c] = results;
+
+    let baseWin = 0;
+    let lineSymbolForDisplay = '';
+
+    // Check 3 of a kind (non-scatter)
+    if (lineSymbols.length === 3 && lineSymbols[0] === lineSymbols[1] && lineSymbols[1] === lineSymbols[2]) {
+      baseWin = state.bet * getSymbolPayout(lineSymbols[0]);
+      lineSymbolForDisplay = lineSymbols[0];
+      els.reels.forEach(r => r.classList.add('win'));
+    } 
+    // Check Pair (non-scatter)
+    else if (lineSymbols.length >= 2 && (lineSymbols[0] === lineSymbols[1] || lineSymbols[1] === lineSymbols[2] || lineSymbols[0] === lineSymbols[2])) {
+      baseWin = Math.floor(state.bet * 1.5);
+      // Determine which symbol won the pair
+      lineSymbolForDisplay = (lineSymbols[0] === lineSymbols[1]) ? lineSymbols[0] : (lineSymbols[1] === lineSymbols[2] ? lineSymbols[1] : lineSymbols[0]);
+      
+      // Highlight winning reels
+      els.reels.forEach((r, i) => {
+        if (results[i] === '🌟') return;
+        const count = results.filter(x => x === results[i]).length;
+        if (count >= 2) r.classList.add('win');
+      });
+    }
+
+    // Apply free spin multiplier
+    let finalWin = Math.floor(baseWin * (state.freeSpins > 0 ? state.multiplier : 1));
+
+    // Handle Scatters
+    let scatterMsg = '';
+    if (scatterCount >= 2) {
+      const awarded = scatterCount === 2 ? 5 : 10;
+      state.freeSpins += awarded;
+      scatterMsg = `🌟 ${awarded} FREE SPINS TRIGGERED! 🌟`;
+      els.reels.forEach(r => {
+        if (results[r.id.split('-')[1]] === '🌟') r.classList.add('scatter-win');
+      });
+      launchConfetti();
+    }
+
+    // Update State
+    if (state.freeSpins > 0 && (scatterCount < 2)) { 
+        // Only decrement if we aren't in the middle of adding? 
+        // Actually logic: Free spins are consumed when you *spin*, not when you win.
+        // But wait, my spin logic decrements at start.
+    }
+    
+    state.balance += finalWin;
+    state.lastWin = finalWin;
+
+    // Show Details
+    els.winDetails.innerHTML = buildWinDetails(finalWin, lineSymbolForDisplay, scatterCount, finalWin, baseWin > state.bet * 20);
+    els.winDetails.classList.add('visible');
+
+    // Message Logic
+    if (scatterMsg) {
+      els.msg.textContent = scatterMsg;
+    } else if (finalWin > 0) {
+      els.msg.textContent = `🎉 Won $${finalWin}!`;
+    } else {
+      els.msg.textContent = 'No luck. Try again!';
+      if (!state.isSpinning && state.freeSpins === 0) {
+        // Delay hiding details on loss so user sees why they lost? No, usually instant clear or fade.
+        // Let's leave previous details or clear them.
+      }
+    }
+
+    if (finalWin >= state.bet * 5) launchConfetti();
+
+    updateUI();
+  }
+
+  function startSpin() {
+    if (state.isSpinning) return;
+    if (state.freeSpins === 0 && state.balance < state.bet) return;
+    
+    state.isSpinning = true;
+    
+    // Consume balance or free spin
+    if (state.freeSpins > 0) {
+      state.freeSpins--;
+      els.msg.textContent = `Free Spin Active! (${state.freeSpins} left)`;
+    } else {
+      state.balance -= state.bet;
+      els.msg.textContent = 'Spinning...';
+    }
+
+    state.lastWin = 0;
+    els.reels.forEach(r => r.classList.remove('win', 'scatter-win'));
+    
+    updateUI();
+
+    // Pre-determine outcomes
+    const finalSymbols = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+    
+    // Staggered stop times
+    const durations = [1000, 1500, 2000];
+    els.reels.forEach((reel, index) => {
+      animateReel(index, finalSymbols[index], durations[index]);
+    });
+  }
+
+  // Confetti Logic
+  const ctx = els.canvas.getContext('2d');
+  let particles = [];
+
+  function resizeCanvas() {
+    els.canvas.width = window.innerWidth;
+    els.canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function launchConfetti() {
+    particles = [];
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    for (let i = 0; i < 150; i++) {
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: (Math.random() - 0.5) * 25,
+        vy: (Math.random() - 0.5) * 25 - 15,
+        color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+        size: Math.random() * 8 + 4,
+        life: 90
+      });
+    }
+    animateConfetti();
+  }
+
+  function animateConfetti() {
+    if (particles.length === 0) {
+      ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+      return;
+    }
+    
+    ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+    
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.5; // gravity
+      p.vx *= 0.99; // air resistance
+      p.life--;
+      
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, p.size, p.size);
+      
+      if (p.life <= 0 || p.y > window.innerHeight) {
+        particles.splice(i, 1);
+      }
+    }
+
+    requestAnimationFrame(animateConfetti);
+  }
+
+  // Event Listeners
+  els.spinBtn.addEventListener('click', startSpin);
+  
+  els.incBet.addEventListener('click', () => {
+    if (state.freeSpins > 0 || state.isSpinning) return;
+    if (state.bet < 50) state.bet += 10;
+    else if (state.bet < 200) state.bet += 25;
+    else if (state.bet < 500) state.bet += 50;
+    updateUI();
+  });
+
+  els.decBet.addEventListener('click', () => {
+    if (state.freeSpins > 0 || state.isSpinning) return;
+    if (state.bet > 100) state.bet -= 50;
+    else if (state.bet > 50) state.bet -= 25;
+    else if (state.bet > 10) state.bet -= 10;
+    updateUI();
+  });
+
+  els.togglePaytable.addEventListener('click', () => {
+    els.paytable.classList.toggle('visible');
+    els.togglePaytable.textContent = els.paytable.classList.contains('visible') ? 'Hide Paytable' : 'View Paytable';
+  });
+
+  // Init
+  updateUI();
+
+})();
+</script>
+</body>
+</html>
+
